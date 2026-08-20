@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Promotion Equity Dashboard</title>
+<style>
+:root{--bg:#f5f7fb;--card:#fff;--text:#182230;--muted:#687385;--border:#dfe5ec;--accent:#2457d6;--accent2:#e9efff;--good:#198754;--warn:#d98b00}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,Arial,sans-serif;background:var(--bg);color:var(--text)}
+.container{max-width:1400px;margin:auto;padding:28px}
+.header{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;margin-bottom:20px}.header h1{margin:0;font-size:27px}.header p{margin:7px 0;color:var(--muted)}
+.badge{background:var(--accent2);color:var(--accent);padding:8px 12px;border-radius:20px;font-size:13px;font-weight:600}
+.controls,.metrics,.grid{display:grid;gap:14px}.controls{grid-template-columns:repeat(4,1fr);margin-bottom:16px}.control{background:var(--card);border:1px solid var(--border);padding:12px;border-radius:12px}.control label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}.control select,input{width:100%;padding:9px;border:1px solid var(--border);border-radius:8px;background:white}
+.metrics{grid-template-columns:repeat(4,1fr);margin-bottom:18px}.metric{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:17px}.metric .label{font-size:12px;color:var(--muted)}.metric .value{font-size:27px;font-weight:750;margin-top:6px}.metric .sub{font-size:12px;color:var(--muted);margin-top:5px}
+.grid{grid-template-columns:1.2fr .8fr}.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px}.card h2{font-size:16px;margin:0 0 14px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px 7px;border-bottom:1px solid var(--border)}th{color:var(--muted);font-weight:600}
+.barbg{height:9px;background:#edf1f6;border-radius:6px;overflow:hidden}.bar{height:100%;background:var(--accent);border-radius:6px}
+.import{margin-top:18px}.import-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.import textarea{width:100%;height:150px;border:1px solid var(--border);border-radius:9px;padding:10px;font-family:monospace;font-size:12px}
+button{border:1px solid var(--border);background:white;padding:9px 13px;border-radius:8px;cursor:pointer;font-weight:600}.primary{background:var(--accent);color:white;border-color:var(--accent)}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.note{font-size:12px;color:var(--muted);line-height:1.5}.insight{margin-top:14px;padding:13px;border-radius:10px;background:var(--accent2);font-size:13px}
+.target-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.target-grid div{padding:10px;border:1px solid var(--border);border-radius:9px}.target-grid label{font-size:11px;color:var(--muted);display:block;margin-bottom:5px}
+@media(max-width:850px){.controls,.metrics,.grid,.import-grid,.target-grid{grid-template-columns:1fr 1fr}}@media(max-width:560px){.controls,.metrics,.grid,.import-grid,.target-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div><h1>Promotion Equity | Board Monitoring Dashboard</h1>
+    <p>Promotion rate, pay-band equity and workforce representation by gender, region and work mode.</p></div>
+    <div class="badge" id="status">Live dashboard</div>
+  </div>
+
+  <div class="controls">
+    <div class="control"><label>Gender</label><select id="gender"><option>All</option></select></div>
+    <div class="control"><label>Region</label><select id="region"><option>All</option></select></div>
+    <div class="control"><label>Work Mode</label><select id="mode"><option>All</option></select></div>
+    <div class="control"><label>Pay Band</label><select id="band"><option>All</option></select></div>
+  </div>
+
+  <div class="metrics">
+    <div class="metric"><div class="label">Promotion Rate</div><div class="value" id="promo">—</div><div class="sub">Promoted ÷ eligible employees</div></div>
+    <div class="metric"><div class="label">Employees in View</div><div class="value" id="count">—</div><div class="sub">After filters</div></div>
+    <div class="metric"><div class="label">Representation</div><div class="value" id="repr">—</div><div class="sub">Share of total workforce</div></div>
+    <div class="metric"><div class="label">Promotion-Time Baseline</div><div class="value" id="ptime">34 mo.</div><div class="sub">Editable case metric</div></div>
+  </div>
+
+  <div class="grid">
+    <div class="card"><h2>Promotion Rate by Gender</h2><div id="genderTable"></div></div>
+    <div class="card"><h2>Pay-Band Equity</h2><div id="bandTable"></div></div>
+  </div>
+
+  <div class="card" style="margin-top:14px"><h2>Representation by Region & Work Mode</h2><div id="regionTable"></div></div>
+
+  <div class="card" style="margin-top:14px">
+    <h2>Editable Board Metrics / Targets</h2>
+    <div class="target-grid">
+      <div><label>Promotion target %</label><input id="targetPromo" type="number" step="0.1" value="25"></div>
+      <div><label>Promotion-time target (months)</label><input id="targetTime" type="number" step="1" value="19"></div>
+      <div><label>Representation target %</label><input id="targetRepr" type="number" step="0.1" value="50"></div>
+      <div><label>Current promotion-time baseline</label><input id="currentTime" type="number" step="1" value="34"></div>
+      <div><label>Pay-gap alert threshold %</label><input id="payGap" type="number" step="0.1" value="10"></div>
+      <div><label>Minimum promotion-rate alert %</label><input id="alertPromo" type="number" step="0.1" value="15"></div>
+    </div>
+    <div class="actions"><button class="primary" onclick="applyMetrics()">Apply Metrics</button><button onclick="resetMetrics()">Reset Metrics</button></div>
+    <div class="note">These controls let you change the board thresholds without changing the underlying employee data.</div>
+  </div>
+
+  <div class="insight" id="insight">Upload your actual case datasets below to replace the demo data.</div>
+
+  <div class="card import">
+    <h2>Replace / Update the Data</h2>
+    <div class="import-grid">
+      <div><div class="note">Employee master CSV: Employee_ID, Gender, Region, Work_Mode, Pay_Band, Eligible</div>
+      <textarea id="employees"></textarea></div>
+      <div><div class="note">Promotion CSV: Employee_ID, Promoted, Promotion_Date</div>
+      <textarea id="promotions"></textarea></div>
+    </div>
+    <div class="actions">
+      <button class="primary" onclick="loadData()">Load / Refresh Dashboard</button>
+      <button onclick="downloadTemplate()">Download CSV template</button>
+      <button onclick="demo()">Restore demo data</button>
+    </div>
+    <div class="note">For a true continuously updated board dashboard, keep these CSV sources in Excel/Google Sheets/Power BI and refresh the dashboard from the source. This standalone file is an editable/presentable version.</div>
+  </div>
+</div>
+
+<script>
+let E=[],P=[];
+const $=id=>document.getElementById(id);
+const demoEmployees=`Employee_ID,Gender,Region,Work_Mode,Pay_Band,Eligible
+E001,Female,Bengaluru,Hybrid,B3,1
+E002,Male,Bengaluru,Hybrid,B3,1
+E003,Female,Berlin,Onsite,B4,1
+E004,Male,Berlin,Onsite,B4,1
+E005,Female,Austin,Hybrid,B5,1
+E006,Male,Austin,Hybrid,B5,1
+E007,Female,São Paulo,Remote,B3,1
+E008,Male,São Paulo,Remote,B4,1`;
+const demoPromotions=`Employee_ID,Promoted,Promotion_Date
+E001,1,2026-04-15
+E002,0,
+E003,1,2026-03-20
+E004,1,2026-03-22
+E005,0,
+E006,1,2026-05-12
+E007,0,
+E008,0,`;
+
+function parseCSV(s){let l=s.trim().split(/\r?\n/).filter(Boolean);if(l.length<2)return[];let h=l[0].split(',').map(x=>x.trim());return l.slice(1).map(x=>{let a=x.split(','),o={};h.forEach((k,i)=>o[k]=(a[i]||'').trim());return o})}
+function get(o,keys){for(let k of keys)if(o[k]!==undefined)return o[k];return''}
+function unique(a){return [...new Set(a.filter(Boolean))].sort()}
+function fill(id,arr){let s=$(id),old=s.value;s.innerHTML='<option>All</option>'+unique(arr).map(x=>`<option>${x}</option>`).join('');if([...s.options].some(x=>x.value===old))s.value=old}
+function pct(x){return isFinite(x)?(x*100).toFixed(1)+'%':'—'}
+function promoted(){return new Set(P.filter(x=>['1','true','yes','y'].includes(String(get(x,['Promoted','promoted'])).toLowerCase())).map(x=>get(x,['Employee_ID','employee_id'])))}
+function filtered(){return E.filter(e=>( $('gender').value==='All'||get(e,['Gender'])===$('gender').value)&&($('region').value==='All'||get(e,['Region'])===$('region').value)&&($('mode').value==='All'||get(e,['Work_Mode'])===$('mode').value)&&($('band').value==='All'||get(e,['Pay_Band'])===$('band').value))}
+function render(){
+let f=filtered(),ps=promoted(), eligible=f.filter(x=>String(get(x,['Eligible'])).toLowerCase()!=='0'), pro=f.filter(x=>ps.has(get(x,['Employee_ID','employee_id'])));
+$('count').textContent=f.length||'—';$('promo').textContent=f.length?pct(pro.length/(eligible.length||f.length)):'—';$('repr').textContent=E.length?pct(f.length/E.length):'—';
+let gs=unique(E.map(x=>get(x,['Gender'])));
+$('genderTable').innerHTML=gs.length?'<table><tr><th>Gender</th><th>Employees</th><th>Promoted</th><th>Rate</th></tr>'+gs.map(g=>{let a=f.filter(x=>get(x,['Gender'])===g),p=a.filter(x=>ps.has(get(x,['Employee_ID','employee_id']))),r=a.length?p.length/a.length:0;return`<tr><td>${g}</td><td>${a.length}</td><td>${p.length}</td><td><b>${pct(r)}</b><div class="barbg"><div class="bar" style="width:${Math.min(100,r*100)}%"></div></div></td></tr>`}).join('')+'</table>':'No data';
+let bs=unique(E.map(x=>get(x,['Pay_Band'])));
+$('bandTable').innerHTML=bs.length?'<table><tr><th>Band</th><th>Employees</th><th>Representation</th><th>Promoted</th></tr>'+bs.map(b=>{let a=f.filter(x=>get(x,['Pay_Band'])===b),p=a.filter(x=>ps.has(get(x,['Employee_ID','employee_id'])));return`<tr><td>${b}</td><td>${a.length}</td><td>${E.length?pct(a.length/E.length):'—'}</td><td>${p.length}</td></tr>`}).join('')+'</table>':'No data';
+let rs=unique(E.map(x=>get(x,['Region']))),ms=unique(E.map(x=>get(x,['Work_Mode'])));
+$('regionTable').innerHTML=rs.length?'<table><tr><th>Region</th>'+ms.map(m=>`<th>${m}</th>`).join('')+'<th>Total</th></tr>'+rs.map(r=>{let a=f.filter(x=>get(x,['Region'])===r);return`<tr><td>${r}</td>`+ms.map(m=>{let n=a.filter(x=>get(x,['Work_Mode'])===m).length;return`<td>${n} (${E.length?pct(n/E.length):'—'})</td>`}).join('')+`<td>${a.length}</td></tr>`}).join('')+'</table>':'No data';
+let rates=gs.map(g=>{let a=f.filter(x=>get(x,['Gender'])===g),p=a.filter(x=>ps.has(get(x,['Employee_ID','employee_id'])));return[g,a.length?p.length/a.length:0]});if(rates.length){let hi=rates.reduce((a,b)=>b[1]>a[1]?b:a),lo=rates.reduce((a,b)=>b[1]<a[1]?b:a);$('insight').textContent=`Equity signal: highest observed gender promotion rate is ${hi[0]} at ${pct(hi[1])}; lowest is ${lo[0]} at ${pct(lo[1])}. Use the filters to test the gap within region, work mode and pay band.`}
+}
+function loadData(){E=parseCSV($('employees').value);P=parseCSV($('promotions').value);fill('gender',E.map(x=>get(x,['Gender'])));fill('region',E.map(x=>get(x,['Region'])));fill('mode',E.map(x=>get(x,['Work_Mode'])));fill('band',E.map(x=>get(x,['Pay_Band'])));$('status').textContent=E.length?`Live • ${E.length} employees`:'Awaiting data';render()}
+function demo(){ $('employees').value=demoEmployees;$('promotions').value=demoPromotions;loadData()}
+function applyMetrics(){$('ptime').textContent=$('currentTime').value+' mo.';render()}
+function resetMetrics(){$('targetPromo').value=25;$('targetTime').value=19;$('targetRepr').value=50;$('currentTime').value=34;$('payGap').value=10;$('alertPromo').value=15;applyMetrics()}
+function downloadTemplate(){let blob=new Blob([demoEmployees+'\\n\\n---PROMOTION DATA---\\n'+demoPromotions],{type:'text/plain'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='promotion_equity_dashboard_data_template.txt';a.click()}
+['gender','region','mode','band'].forEach(id=>$(id).addEventListener('change',render));
+demo();
+</script>
+</body>
+</html>
